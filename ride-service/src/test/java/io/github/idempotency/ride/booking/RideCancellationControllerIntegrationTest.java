@@ -64,7 +64,7 @@ class RideCancellationControllerIntegrationTest {
                 .thenReturn(RideResponse.from(cancelled));
 
         // when / then
-        post(BODY).andExpect(status().isOk())
+        cancel(BODY).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7))
                 .andExpect(jsonPath("$.stripeChargeId").value("ch_123"))
                 .andExpect(jsonPath("$.cancelledAt").value(NOW.toString()));
@@ -74,7 +74,7 @@ class RideCancellationControllerIntegrationTest {
     @DisplayName("IT cancel() when the reason is blank should answer 400 with validation details")
     void cancel_whenReasonIsBlank_shouldAnswerBadRequestWithValidationDetails() throws Exception {
         // when / then
-        post("""
+        cancel("""
                 {"reason": "   "}
                 """).andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -89,7 +89,7 @@ class RideCancellationControllerIntegrationTest {
     @DisplayName("IT cancel() when the reason exceeds 255 characters should answer 400")
     void cancel_whenReasonExceeds255Characters_shouldAnswerBadRequest() throws Exception {
         // when / then
-        post("""
+        cancel("""
                 {"reason": "%s"}
                 """.formatted("x".repeat(256)))
                 .andExpect(status().isBadRequest())
@@ -109,7 +109,7 @@ class RideCancellationControllerIntegrationTest {
                 .thenThrow(new RideNotFoundException(7L));
 
         // when / then
-        post(BODY).andExpect(status().isNotFound())
+        cancel(BODY).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value(ProblemTypes.RIDE_NOT_FOUND.toString()))
                 .andExpect(jsonPath("$.title").value("Ride not found"));
     }
@@ -123,12 +123,12 @@ class RideCancellationControllerIntegrationTest {
                 .thenThrow(new RideAlreadyCancelledException(7L));
 
         // when / then
-        post(BODY).andExpect(status().isConflict())
+        cancel(BODY).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(ProblemTypes.RIDE_ALREADY_CANCELLED.toString()))
                 .andExpect(jsonPath("$.title").value("Ride already cancelled"));
     }
 
-    private ResultActions post(String body) throws Exception {
+    private ResultActions cancel(String body) throws Exception {
         return mvc.perform(post("/api/v1/rides/7/cancel")
                 .requestAttr(Caller.ATTRIBUTE, CALLER)
                 .header("Idempotency-Key", KEY.toString())
